@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyseur de course — Page HTML autonome</title>
+<style>
+  :root {
+    --bg: #f4f7fb; --surface: #ffffff; --surface-alt: #ffffff;
+    --text: #1f2937; --muted: #64748b; --border: #e2e8f0;
+    --accent: #2563eb;       /* bleu */
+    --accent2: #0ea5e9;      /* bleu ciel */
+    --accent3: #14b8a6;      /* turquoise */
+    --accent-soft: #e0f2fe;
+    --nuit: #1e3a5f;         /* bleu nuit : en-têtes de tableaux et titres */
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    margin: 0;
+    padding: 24px 16px 48px;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  .container { max-width: 1140px; margin: 0 auto; }
+  h1 { margin: 0 0 16px; font-size: 24px; }
+  h2 {
+    margin: 24px 0 10px;
+    font-size: 17px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #374151;
+  }
+  input[type="text"], input[type="date"], select, input[type="file"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  input[type="range"] { flex: 1; cursor: pointer; }
+  .badge {
+    min-width: 82px;
+    text-align: center;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  button {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #e5e7eb; color: #111827; }
+  .btn-secondary:hover { background: #d1d5db; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .card .k { font-size: 12px; color: var(--muted); }
+  .card .v { font-size: 15px; font-weight: 700; margin-top: 3px; }
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    font-size: 13px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th { background: #f3f4f6; font-weight: 700; }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .err { color: #b91c1c; font-weight: 600; margin-top: 8px; }
+  .ok { color: #047857; font-weight: 600; margin-top: 8px; }
+
+  /* ===== Thème « Océan » : fond clair, accents bleus, tableaux sobres ===== */
+  body { background: var(--bg); }
+  h1 { font-size: 28px; background: linear-gradient(90deg, var(--accent), var(--accent2));
+       -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sous-titre { margin: -8px 0 16px; color: var(--muted); font-size: 14px; }
+  .panel { border: none; border-top: 4px solid var(--accent); border-radius: 14px;
+           box-shadow: 0 2px 10px rgba(30,58,95,.08); }
+  #rapportContainer { border-top-color: var(--accent2); }
+  h2 { color: var(--nuit); border-bottom: 2px solid #bae6fd; }
+  button { border-radius: 999px; padding: 10px 18px; }
+  .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .btn-primary:hover { background: linear-gradient(90deg, var(--accent), var(--accent2)); filter: brightness(1.1); }
+  .btn-secondary { background: var(--accent-soft); color: var(--nuit); }
+  .btn-secondary:hover { background: #bae6fd; }
+  .card { border: 1px solid var(--border); border-left: 4px solid var(--accent2); background: #fff; box-shadow: none; }
+  th { background: var(--nuit); color: #fff; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  /* Zones de FC (cellules %FCmax) : tons pastel ; écart d'allure : vert = plus rapide, rouge = plus lent */
+  td.z1 { background: #f1f5f9 !important; } td.z2 { background: #dbeafe !important; }
+  td.z3 { background: #dcfce7 !important; } td.z4 { background: #fef3c7 !important; }
+  td.z5 { background: #fee2e2 !important; }
+  td.moins { color: #047857; font-weight: 600; } td.plus { color: #b91c1c; font-weight: 600; }
+
+  /* ===== Impression / PDF : Cmd/Ctrl+P sur le rapport exporté, puis « Enregistrer au format PDF » ===== */
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; padding: 0; }
+    .no-print, h1, .sous-titre { display: none !important; }
+    .panel { box-shadow: none; margin: 0; padding: 0; }
+    table { font-size: 10px; } th, td { padding: 3px 5px; }
+    tr, .card { break-inside: avoid; } h2 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏃 Analyseur de course</h1>
+  <p class="sous-titre">Charge un fichier .fit ou .gpx : tout se passe dans ton navigateur, aucune donnée n'est envoyée.</p>
+
+  <!-- FORMULAIRE DE PARAMÉTRAGE -->
+  <div class="panel no-print">
+    <div class="form-grid">
+      <div>
+        <label for="nomCourse">Nom de la course</label>
+        <input type="text" id="nomCourse" value="" placeholder="Ex. 10 km de ma ville">
+      </div>
+
+      <div>
+        <label for="dateCourse">Date</label>
+        <input type="date" id="dateCourse">
+      </div>
+
+      <div>
+        <label for="pasAnalyse">Pas d'analyse</label>
+        <select id="pasAnalyse">
+          <option value="500">500 m</option>
+          <option value="1000" selected>1000 m</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="vmaSlider">VMA (10 à 22 km/h, défaut 17)</label>
+        <div class="range-row">
+          <input type="range" id="vmaSlider" min="10" max="22" step="0.1" value="17">
+          <span class="badge" id="vmaVal">17.0 km/h</span>
+        </div>
+      </div>
+
+      <div>
+        <label for="fcMaxSlider">FC max (120 à 230 bpm, défaut 180)</label>
+        <div class="range-row">
+          <input type="range" id="fcMaxSlider" min="120" max="230" step="1" value="180">
+          <span class="badge" id="fcMaxVal">180 bpm</span>
+        </div>
+      </div>
+
+      <div>
+        <label for="fichierInput">Charger un fichier (.fit ou .gpx)</label>
+        <input type="file" id="fichierInput" accept=".fit,.gpx">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="btnAnalyser">Analyser / Mettre à jour</button>
+      <button type="button" class="btn-secondary" id="btnExportHtml">Télécharger le rapport (HTML)</button>
+    </div>
+    <div class="note" id="statutFichier">Aucun fichier chargé — choisis un fichier .fit ou .gpx.</div>
+    <div class="err" id="zoneErreur"></div>
+  </div>
+
+  <!-- 1. EN HAUT : LES ÉCRITS | 2. TRONÇONS AU MILIEU | 3. EXPLICATIONS EN BAS -->
+  <div class="panel" id="rapportContainer">
+    <!-- 1. EN HAUT : TOUS LES ÉCRITS -->
+    <h2 style="margin-top:0;">1. Résumé &amp; écrits de course</h2>
+    <p id="enteteCourse"><strong>Course :</strong> 10 km test — <strong>Date :</strong> 2026-12-07 — <strong>Pas :</strong> 1000 m — <strong>VMA :</strong> 17.0 km/h — <strong>FC max :</strong> 180 bpm</p>
+    <p id="syntheseEcrite" class="note" style="font-size:14px; color:#374151;"></p>
+    <div class="cards" id="cartesResume"></div>
+
+    <h2 style="font-size:15px;">Dérive sur portions roulantes (|pente| &lt;= 3.0%)</h2>
+    <div class="table-wrap">
+      <table id="tableQuarts">
+        <thead>
+          <tr><th>Quart</th><th>Allure moy</th><th>%VMA</th><th>FC moy</th><th>%FCmax</th><th>FC max</th><th>D+ (m)</th><th>D- (m)</th><th>Écart moy</th><th>Vitesse/FC</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Allure, FC et écart sont mesurés sur les portions roulantes (|pente| ≤ 3 %) ; D+ et D- portent sur l'ensemble du quart.</p>
+
+    <!-- 2. AU MILIEU : LES TRONÇONS -->
+    <h2>2. Détail par tronçon</h2>
+    <div class="table-wrap">
+      <table id="tableTroncons">
+        <thead>
+          <tr>
+            <th>ID</th><th>Tronçon (km)</th><th>Dist (km)</th><th>Durée</th><th>Allure moy</th>
+            <th>%VMA</th><th>GAP</th><th>FC moy</th><th>%FCmax</th><th>FC max</th>
+            <th>D+ (m)</th><th>D- (m)</th><th>Pente</th><th>Écart moy</th><th>Vitesse/FC</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- 3. EN BAS : EXPLICATION DES CHAMPS -->
+    <h2>3. Explication des champs et indicateurs</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Champ / Indicateur</th><th>Explication</th></tr></thead>
+        <tbody>
+          <tr><td><strong>%VMA</strong></td><td>Pourcentage de la VMA développé sur la période ou le tronçon : (vitesse en km/h / VMA) × 100.</td></tr>
+          <tr><td><strong>Écart moy</strong></td><td>Écart d'allure en secondes/km par rapport à la moyenne de la course (- = plus rapide, + = plus lent).</td></tr>
+          <tr><td><strong>GAP</strong></td><td>Allure équivalente sur le plat à effort physiologique comparable (compense montée et descente).</td></tr>
+          <tr><td><strong>Vitesse/FC</strong></td><td>Efficacité cardiovasculaire sur la période ou le tronçon : vitesse moyenne (m/s) divisée par la fréquence cardiaque moyenne (bpm) ; permet d'observer la dérive cardiaque quand ce ratio baisse à allure comparable.</td></tr>
+          <tr><td><strong>Couleurs</strong></td><td>%FCmax : gris &lt; 60 %, bleu 60-70 %, vert 70-80 %, orange 80-90 %, rouge &gt; 90 % (zones Z1 à Z5). Écart moy : vert = plus rapide que ta moyenne, rouge = plus lent.</td></tr>
+          <tr><td><strong>%FCmax / FC max</strong></td><td>Pourcentage de la FC max de référence, suivi de la FC max relevée sur la période ou le tronçon.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   ANALYSEUR DE COURSE — fonctionnement général (pour qui reprend le code)
+   1. Le fichier (.fit binaire ou .gpx XML) est lu EN LOCAL (File API) et converti en liste de points :
+        { distM, dd, dt, vMs, altM, hr }
+        distM = distance cumulée (m)        dd = distance depuis le point précédent (m)
+        dt    = durée depuis le précédent (s)  vMs = vitesse (m/s)
+        altM  = altitude brute (m)           hr = fréquence cardiaque (bpm, NaN si absente)
+   2. analyserCourse() enrichit ces points (altitude lissée, pente, GAP, efficacité vitesse/FC) puis calcule :
+      résumé global, 4 quarts de course, tronçons de 500 m ou 1 km.
+   3. Les résultats sont écrits dans le DOM. Export HTML = copie du DOM + CSS ; PDF = Cmd/Ctrl+P sur le rapport HTML exporté (feuille @media print incluse).
+   Aucune dépendance externe : fonctionne hors-ligne, sur Windows/Mac/Linux et sur GitHub Pages.
+   ===================================================================== */
+const vmaSlider = document.getElementById("vmaSlider");
+const fcMaxSlider = document.getElementById("fcMaxSlider");
+const vmaVal = document.getElementById("vmaVal");
+const fcMaxVal = document.getElementById("fcMaxVal");
+const zoneErreur = document.getElementById("zoneErreur");
+const statutFichier = document.getElementById("statutFichier");
+
+let pointsCourse = [];
+let dernierResultat = null;
+
+window.addEventListener("error", (ev) => {
+  zoneErreur.textContent = "Erreur script : " + (ev.message || "inconnue");
+});
+
+function majSliders() {
+  vmaVal.textContent = `${parseFloat(vmaSlider.value).toFixed(1)} km/h`;
+  fcMaxVal.textContent = `${parseInt(fcMaxSlider.value, 10)} bpm`;
+  if (pointsCourse.length > 0) analyserCourse();
+}
+
+vmaSlider.addEventListener("input", majSliders);
+fcMaxSlider.addEventListener("input", majSliders);
+document.getElementById("pasAnalyse").addEventListener("change", () => { if (pointsCourse.length) analyserCourse(); });
+document.getElementById("nomCourse").addEventListener("input", majEnteteSeule);
+document.getElementById("dateCourse").addEventListener("change", majEnteteSeule);
+
+/** Met à jour la ligne d'en-tête du rapport (nom, date, pas, VMA, FC max) sans relancer l'analyse. */
+function majEnteteSeule() {
+  const nom = document.getElementById("nomCourse").value || "Course";
+  const date = document.getElementById("dateCourse").value || "";
+  const pas = document.getElementById("pasAnalyse").value;
+  const vma = parseFloat(vmaSlider.value).toFixed(1);
+  const fcm = parseInt(fcMaxSlider.value, 10);
+  document.getElementById("enteteCourse").innerHTML =
+    `<strong>Course :</strong> ${escapeHtml(nom)} — <strong>Date :</strong> ${escapeHtml(date)} — <strong>Pas :</strong> ${pas} m — <strong>VMA :</strong> ${vma} km/h — <strong>FC max :</strong> ${fcm} bpm`;
+}
+
+/** Échappe le HTML : indispensable avant d'injecter du texte saisi par l'utilisateur via innerHTML. */
+/** Moyenne glissante centrée de l'altitude (fenêtre de 15 points ~ 15 s) : supprime le bruit baro/GPS. */
+function lisserAltitude(pts, fen) {
+  const n = pts.length, demi = Math.floor(fen / 2), out = new Array(n);
+  let somme = 0, deb = 0, fin = -1;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - demi), b = Math.min(n - 1, i + demi);
+    while (fin < b) { fin++; somme += pts[fin].altM; }
+    while (deb < a) { somme -= pts[deb].altM; deb++; }
+    out[i] = somme / (fin - deb + 1);
+  }
+  return out;
+}
+
+/** Cellule de tableau colorée selon la zone de FC (% FCmax) : Z1 < 60, Z2 < 70, Z3 < 80, Z4 < 90, Z5 >= 90. */
+function tdZone(p) {
+  if (!isFinite(p)) return "<td>N/A</td>";
+  const z = p < 60 ? 1 : p < 70 ? 2 : p < 80 ? 3 : p < 90 ? 4 : 5;
+  return `<td class="z${z}">${p.toFixed(1)}%</td>`;
+}
+
+/** Écart d'allure (s/km) : vert = plus rapide que la moyenne de la course, rouge = plus lent. */
+function tdEcart(e) {
+  if (!isFinite(e)) return "<td>N/A</td>";
+  return `<td class="${e >= 0 ? "plus" : "moins"}">${e >= 0 ? "+" : ""}${e.toFixed(1)} s/km</td>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+/** Allure en min/km décimales (4.7) -> texte 4'42"/km ; "N/A" si invalide. */
+function fmtAllure(minKm) {
+  if (!minKm || !isFinite(minKm) || minKm <= 0) return "N/A";
+  let mins = Math.floor(minKm);
+  let secs = Math.round((minKm - mins) * 60);
+  if (secs === 60) { mins += 1; secs = 0; }
+  return `${mins}'${String(secs).padStart(2, "0")}"/km`;
+}
+
+/** Secondes -> hh:mm:ss (ou mm:ss si < 1 h). */
+function fmtDuree(sec) {
+  if (sec == null || !isFinite(sec) || sec < 0) return "N/A";
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return h > 0
+    ? `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}`
+    : `${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}`;
+}
+
+/** Lit un fichier FIT Garmin (binaire) et renvoie les points. Principe : en-tête, puis une suite de messages
+ *  « définition » (décrivent la structure) et « données ». Seuls les messages record (n° 20) sont gardés ;
+ *  repli sur les messages lap/session si le fichier n'a pas de record. Valeurs « invalides » ignorées. */
+function parserFitBinaire(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  if (view.byteLength < 12) throw new Error("Fichier FIT trop court ou invalide.");
+  const headerSize = view.getUint8(0);
+  if (headerSize < 12 || headerSize > view.byteLength) {
+    throw new Error("En-tête FIT invalide.");
+  }
+  const dataSize = headerSize >= 14 ? view.getUint32(4, true) : (view.byteLength - headerSize - 2);
+  const sig = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+  if (sig !== ".FIT") throw new Error("Signature .FIT absente.");
+
+  const endPos = Math.min(view.byteLength, headerSize + Math.max(0, dataSize));
+  let pos = headerSize;
+  const localDefs = {};
+  const pts = [];
+  const summaryRows = [];
+  const seenMesgs = new Set();
+  let cumDist = 0, prevT = null, lastTs = null, prevAlt = null;
+
+  const baseTypes = {
+    0: { size: 1, invalid: 0xff, read: (v, o, le) => v.getUint8(o) },
+    1: { size: 1, invalid: 0x7f, read: (v, o, le) => v.getInt8(o) },
+    2: { size: 1, invalid: 0xff, read: (v, o, le) => v.getUint8(o) },
+    3: { size: 2, invalid: 0x7fff, read: (v, o, le) => v.getInt16(o, le) },
+    4: { size: 2, invalid: 0xffff, read: (v, o, le) => v.getUint16(o, le) },
+    5: { size: 4, invalid: 0x7fffffff, read: (v, o, le) => v.getInt32(o, le) },
+    6: { size: 4, invalid: 0xffffffff, read: (v, o, le) => v.getUint32(o, le) },
+    7: { size: 1, invalid: 0x00, read: (v, o, le) => v.getUint8(o) },
+    8: { size: 4, invalid: 0xffffffff, read: (v, o, le) => v.getFloat32(o, le) },
+    9: { size: 8, invalid: 0xffffffffffffffffn, read: (v, o, le) => Number(v.getBigUint64(o, le)) },
+    10: { size: 1, invalid: 0x00, read: (v, o, le) => v.getUint8(o) },
+    11: { size: 2, invalid: 0x0000, read: (v, o, le) => v.getUint16(o, le) },
+    12: { size: 4, invalid: 0x00000000, read: (v, o, le) => v.getUint32(o, le) },
+    13: { size: 4, invalid: 0xffffffff, read: (v, o, le) => v.getUint32(o, le) },
+    14: { size: 8, invalid: 0xffffffffffffffffn, read: (v, o, le) => Number(v.getBigUint64(o, le)) }
+  };
+
+  while (pos < endPos) {
+    const headerByte = view.getUint8(pos++);
+    const isCompressed = (headerByte & 0x80) !== 0;
+    let localType = 0;
+    let isDefinition = false;
+    let hasDevFields = false;
+    let compOffset = null;
+
+    if (isCompressed) {
+      localType = (headerByte >> 5) & 0x03;
+      compOffset = headerByte & 0x1f;
+    } else {
+      isDefinition = (headerByte & 0x40) !== 0;
+      hasDevFields = (headerByte & 0x20) !== 0;
+      localType = headerByte & 0x0f;
+    }
+
+    if (isDefinition) {
+      if (pos + 4 > endPos) break;
+      pos += 1;
+      const arch = view.getUint8(pos++);
+      const littleEndian = arch === 0;
+      const globalMesgNum = view.getUint16(pos, littleEndian);
+      pos += 2;
+      const numFields = view.getUint8(pos++);
+      const fields = [];
+      for (let f = 0; f < numFields; f++) {
+        if (pos + 3 > endPos) break;
+        const fieldDefNum = view.getUint8(pos++);
+        const size = view.getUint8(pos++);
+        const baseTypeByte = view.getUint8(pos++);
+        const typeNum = baseTypeByte & 0x1f; // bits 0-4 = numéro de type (le bit 7 = endianness)
+        fields.push({ fieldDefNum, size, typeNum });
+      }
+      let devSize = 0; // octets de champs développeur par message
+      if (hasDevFields && pos < endPos) {
+        const numDevFields = view.getUint8(pos++);
+        for (let d = 0; d < numDevFields; d++) {
+          if (pos + 3 > endPos) break;
+          devSize += view.getUint8(pos + 1); // 2e octet = taille du champ
+          pos += 3;
+        }
+      }
+      localDefs[localType] = { globalMesgNum, littleEndian, fields, devSize };
+    } else {
+      const def = localDefs[localType];
+      if (!def) break;
+      seenMesgs.add(def.globalMesgNum);
+      const values = {};
+      for (const fld of def.fields) {
+        if (pos + fld.size > endPos) { pos = endPos; break; }
+        const bt = baseTypes[fld.typeNum];
+        const elemSize = bt ? bt.size : 1;
+        const count = Math.max(1, Math.floor(fld.size / elemSize));
+        let rawVal = null;
+        if (bt && count === 1 && fld.size === elemSize) {
+          rawVal = bt.read(view, pos, def.littleEndian);
+          if (rawVal === bt.invalid) rawVal = null;
+        }
+        pos += fld.size;
+        if (rawVal !== null) values[fld.fieldDefNum] = rawVal;
+      }
+
+      pos += def.devSize || 0; // saute les champs développeur
+
+      if (values[253] != null) {
+        lastTs = Number(values[253]);
+      } else if (compOffset != null && lastTs != null) {
+        const delta = (compOffset - (lastTs & 0x1f) + 32) & 0x1f;
+        lastTs = lastTs + delta;
+      }
+
+      if (def.globalMesgNum === 20) {
+        const ts = lastTs;
+        const altRaw = values[78] != null ? Number(values[78]) : (values[2] != null ? Number(values[2]) : null);
+        const distRaw = values[5] != null ? Number(values[5]) : null;
+        const spdRaw = values[73] != null ? Number(values[73]) : (values[6] != null ? Number(values[6]) : null);
+        const hrRaw = values[3] != null ? Number(values[3]) : null;
+
+        let dt = 1.0;
+        if (ts != null && prevT != null) {
+          dt = Math.max(0, ts - prevT);
+          if (dt > 15) dt = 1.0;
+        }
+        if (ts != null) prevT = ts;
+
+        const vMs = spdRaw != null ? spdRaw / 1000.0 : 0;
+        let distM = cumDist;
+        let dd = 0;
+        if (distRaw != null) {
+          distM = distRaw / 100.0;
+          dd = Math.max(0, distM - cumDist);
+          cumDist = distM;
+        } else if (vMs > 0 && dt > 0) {
+          dd = vMs * dt;
+          cumDist += dd;
+          distM = cumDist;
+        }
+
+        const altM = altRaw != null ? (altRaw / 5.0) - 500.0 : (prevAlt ?? 0);
+        prevAlt = altM;
+        const hr = (hrRaw != null && hrRaw > 25 && hrRaw < 240) ? hrRaw : NaN;
+
+        pts.push({ distM, dd, dt, vMs: vMs > 0 ? vMs : (dt > 0 ? dd / dt : 0), altM, hr });
+      } else if (def.globalMesgNum === 19 || def.globalMesgNum === 18) {
+        const distLap = values[9] != null ? Number(values[9]) / 100.0 : 0;
+        const timeLap = values[7] != null ? Number(values[7]) / 1000.0 : (values[8] != null ? Number(values[8]) / 1000.0 : 0);
+        const hrLap = values[16] != null ? Number(values[16]) : NaN;
+        if (distLap > 0 && timeLap > 0) {
+          summaryRows.push({ mesg: def.globalMesgNum, distLap, timeLap, hrLap });
+        }
+      }
+    }
+  }
+
+  if (pts.length > 0) return pts;
+
+  // Repli si un fichier FIT ne contient que des messages lap (19) ou session (18)
+  if (summaryRows.length > 0) {
+    const laps = summaryRows.filter(r => r.mesg === 19);
+    const chosen = laps.length > 0 ? laps : [summaryRows[summaryRows.length - 1]];
+    const fallbackPts = [];
+    let cDist = 0;
+    for (const item of chosen) {
+      const steps = Math.max(10, Math.round(item.distLap / 20));
+      const dd = item.distLap / steps;
+      const dt = item.timeLap / steps;
+      const vMs = dt > 0 ? dd / dt : 0;
+      for (let s = 0; s < steps; s++) {
+        cDist += dd;
+        fallbackPts.push({ distM: cDist, dd, dt, vMs, altM: 0, hr: item.hrLap });
+      }
+    }
+    return fallbackPts;
+  }
+
+  const msgsList = Array.from(seenMesgs).join(", ") || "aucun";
+  throw new Error(`Aucune trame 'record' (20) exploitable trouvée dans ce FIT (messages détectés : ${msgsList}).`);
+}
+
+/** Lit un fichier GPX (XML) : distance par formule de Haversine, FC dans les extensions (balise hr). */
+function parserGpx(texte) {
+  const doc = new DOMParser().parseFromString(texte, "application/xml");
+  const trkpts = Array.from(doc.querySelectorAll("trkpt"));
+  if (!trkpts.length) throw new Error("Aucun point <trkpt> trouvé dans le GPX.");
+  const pts = [];
+  let distM = 0, prevLat = null, prevLon = null, prevT = null, prevAlt = null;
+  for (const el of trkpts) {
+    const lat = parseFloat(el.getAttribute("lat"));
+    const lon = parseFloat(el.getAttribute("lon"));
+    const eleEl = el.querySelector("ele");
+    const tEl = el.querySelector("time");
+    const hrEl = el.querySelector("hr") || Array.from(el.getElementsByTagName("*")).find(n => n.localName === "hr");
+    const altM = eleEl ? parseFloat(eleEl.textContent) : (prevAlt ?? 0);
+    const t = tEl ? Date.parse(tEl.textContent) : null;
+    const hr = hrEl ? parseFloat(hrEl.textContent) : NaN;
+    let dd = 0, dt = 1, dtReel = 1; // dtReel : écart de temps réel (dt est ramené à 1 s après une pause)
+    if (prevLat !== null && prevLon !== null) {
+      const R = 6371000;
+      const dLat = (lat - prevLat) * Math.PI / 180;
+      const dLon = (lon - prevLon) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(prevLat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)**2;
+      dd = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    if (prevT !== null && t !== null && !isNaN(t)) {
+      dt = Math.max(0, (t - prevT) / 1000);
+      dtReel = dt;
+      if (dt > 10) dt = 1;
+    }
+    distM += dd;
+    const vMs = dtReel > 0 ? dd / dtReel : 0;
+    pts.push({ distM, dd, dt, vMs, altM, hr });
+    prevLat = lat; prevLon = lon; if (t !== null) prevT = t; prevAlt = altM;
+  }
+  return pts;
+}
+
+document.getElementById("fichierInput").addEventListener("change", async (e) => {
+  zoneErreur.textContent = "";
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  try {
+    if (ext === "fit") {
+      pointsCourse = parserFitBinaire(await file.arrayBuffer());
+    } else if (ext === "gpx") {
+      pointsCourse = parserGpx(await file.text());
+    } else {
+      throw new Error(`Format .${ext} non pris en charge.`);
+    }
+    statutFichier.innerHTML = `<span class="ok">Fichier chargé : ${escapeHtml(file.name)} (${pointsCourse.length} points).</span>`;
+    analyserCourse();
+  } catch (err) {
+    zoneErreur.textContent = err && err.message ? err.message : String(err);
+  }
+});
+
+document.getElementById("btnAnalyser").addEventListener("click", () => {
+  zoneErreur.textContent = "";
+  if (!pointsCourse.length) { zoneErreur.textContent = "Choisis d'abord un fichier .fit ou .gpx."; return; }
+  analyserCourse();
+});
+
+/** Cœur de l'analyse : lit les sliders, enrichit les points, calcule résumé / quarts / tronçons et remplit la page. */
+function analyserCourse() {
+  majEnteteSeule();
+  const pasM = parseInt(document.getElementById("pasAnalyse").value, 10);
+  const vma = parseFloat(vmaSlider.value);
+  const fcMax = parseInt(fcMaxSlider.value, 10);
+
+  let dPlus = 0, dMinus = 0, tempsTot = 0, distTot = 0, tempsCum = 0;
+  const hrs = [];
+  // L'altitude brute est très bruitée (baro/GPS, pas de 0,2 m) : on la lisse AVANT de calculer D+/D- et pentes,
+  // sinon le bruit s'accumule en faux dénivelé et la pente est instable (donc le GAP et le filtre « roulant » aussi).
+  const altS = lisserAltitude(pointsCourse, 15);
+  const enriched = pointsCourse.map((p, i) => {
+    const dAlt = i > 0 ? altS[i] - altS[i - 1] : 0;
+    if (dAlt > 0) dPlus += dAlt; else if (dAlt < 0) dMinus += Math.abs(dAlt);
+    // Pente (%) sur une fenêtre de ±10 points (>= 20 m) plutôt que point à point
+    const j0 = Math.max(0, i - 10), j1 = Math.min(pointsCourse.length - 1, i + 10);
+    const span = pointsCourse[j1].distM - pointsCourse[j0].distM;
+    const pente = span >= 20 ? Math.max(-30, Math.min(30, ((altS[j1] - altS[j0]) / span) * 100)) : 0;
+    const iP = pente / 100;
+    const facteurGap = Math.max(0.55, Math.min(2.2, 1 + 3.3 * iP + 12 * iP * iP));
+    const vGap = p.vMs * facteurGap;
+    tempsTot += p.dt;
+    tempsCum += p.dt;
+    distTot = p.distM;
+    if (isFinite(p.hr) && p.hr > 25 && p.hr < 240) hrs.push(p.hr);
+    const eff = (isFinite(p.hr) && p.hr > 25 && p.vMs > 1.2) ? p.vMs / p.hr : NaN;
+    return { ...p, altS: altS[i], tempsCum, pente, vGap, eff };
+  });
+
+  const distKm = distTot / 1000;
+  const allureMoy = distKm > 0 ? (tempsTot / 60) / distKm : NaN;
+  const pctVmaMoy = (isFinite(allureMoy) && allureMoy > 0) ? ((60 / allureMoy) / vma) * 100 : NaN;
+  const fcMoy = hrs.length ? hrs.reduce((a, b) => a + b, 0) / hrs.length : NaN;
+  const fcMaxObs = hrs.length ? Math.max(...hrs) : NaN;
+  const pctFcMaxMoy = isFinite(fcMoy) ? (fcMoy / fcMax) * 100 : NaN;
+
+  // --- Dérive : 4 quarts de TEMPS ; allure, FC et écart sur les portions roulantes (|pente| <= 3 %) ---
+  const quartsNoms = ["1er quart", "2e quart", "3e quart", "4e quart"];
+  const quartsRows = quartsNoms.map((nomQ, idxQ) => {
+    const b0 = tempsTot * (idxQ * 0.25);
+    const b1 = tempsTot * ((idxQ + 1) * 0.25);
+    const sub = enriched.filter(pt => pt.tempsCum > b0 && pt.tempsCum <= b1 && Math.abs(pt.pente) <= 3.0 && pt.vMs > 1.2);
+    const dK = sub.reduce((s, x) => s + x.dd, 0) / 1000;
+    const dM = sub.reduce((s, x) => s + x.dt, 0) / 60;
+    const allQ = dK > 0 ? dM / dK : NaN;
+    const pctVQ = isFinite(allQ) ? ((60 / allQ) / vma) * 100 : NaN;
+    const hrQ = sub.map(x => x.hr).filter(h => isFinite(h) && h > 25);
+    const fcMQ = hrQ.length ? hrQ.reduce((a, b) => a + b, 0) / hrQ.length : NaN;
+    const fcXQ = hrQ.length ? Math.max(...hrQ) : NaN;
+    const pctFQ = isFinite(fcMQ) ? (fcMQ / fcMax) * 100 : NaN;
+    const tousQ = enriched.filter(pt => pt.tempsCum > b0 && pt.tempsCum <= b1); // D+/D- sur TOUT le quart
+    let dpQ = 0, dmQ = 0;
+    for (let j = 1; j < tousQ.length; j++) {
+      const diffA = tousQ[j].altS - tousQ[j - 1].altS;
+      if (diffA > 0) dpQ += diffA; else dmQ += Math.abs(diffA);
+    }
+    const ecartQ = (isFinite(allQ) && isFinite(allureMoy)) ? (allQ - allureMoy) * 60 : NaN;
+    const effQArr = sub.map(x => x.eff).filter(isFinite);
+    const effQ = effQArr.length ? effQArr.reduce((a, b) => a + b, 0) / effQArr.length : NaN;
+    return { nomQ, allQ, pctVQ, fcMQ, pctFQ, fcXQ, dpQ, dmQ, ecartQ, effQ };
+  });
+
+  // --- Tronçons : découpage par DISTANCE (pas de 500 m ou 1000 m) ; le dernier tronçon partiel est gardé s'il fait > 20 m ---
+  const troncons = [];
+  const nbTr = Math.ceil(distTot / pasM);
+  for (let k = 0; k < nbTr; k++) {
+    const startM = k * pasM;
+    const endM = (k + 1) * pasM;
+    const grp = enriched.filter(pt => pt.distM > startM && pt.distM <= endM);
+    if (!grp.length) continue;
+    const dm = grp.reduce((s, x) => s + x.dd, 0);
+    if (dm <= 20 && k > 0) continue;
+    const dk = dm / 1000;
+    const dt = grp.reduce((s, x) => s + x.dt, 0);
+    const allT = dk > 0 ? (dt / 60) / dk : NaN;
+    const pctVT = isFinite(allT) ? ((60 / allT) / vma) * 100 : NaN;
+    const vGapMoy = grp.reduce((s, x) => s + x.vGap * x.dt, 0) / Math.max(dt, 1);
+    const gapT = vGapMoy > 0 ? (1000 / vGapMoy) / 60 : NaN;
+    const hrT = grp.map(x => x.hr).filter(h => isFinite(h) && h > 25);
+    const fcMT = hrT.length ? hrT.reduce((a, b) => a + b, 0) / hrT.length : NaN;
+    const fcXT = hrT.length ? Math.max(...hrT) : NaN;
+    const pctFT = isFinite(fcMT) ? (fcMT / fcMax) * 100 : NaN;
+    let dpT = 0, dmT = 0;
+    for (let j = 1; j < grp.length; j++) {
+      const diffA = grp[j].altS - grp[j - 1].altS;
+      if (diffA > 0) dpT += diffA; else dmT += Math.abs(diffA);
+    }
+    const penteT = grp.reduce((s, x) => s + x.pente, 0) / grp.length;
+    const ecartSKm = (isFinite(allT) && isFinite(allureMoy)) ? (allT - allureMoy) * 60 : NaN;
+    const effTArr = grp.map(x => x.eff).filter(isFinite);
+    const effT = effTArr.length ? effTArr.reduce((a, b) => a + b, 0) / effTArr.length : NaN;
+    troncons.push({
+      id: `T${String(k + 1).padStart(2, "0")}`,
+      bornes: `${(startM / 1000).toFixed(2)}-${((startM + dm) / 1000).toFixed(2)}`,
+      dk, dt, allT, pctVT, gapT, fcMT, pctFT, fcXT, dpT, dmT, penteT, ecartSKm, effT
+    });
+  }
+
+  document.getElementById("syntheseEcrite").textContent =
+    `Sortie parcourue sur ${distKm.toFixed(2)} km en ${fmtDuree(tempsTot)} à l'allure moyenne de ${fmtAllure(allureMoy)} (${isFinite(pctVmaMoy) ? pctVmaMoy.toFixed(1) + "% VMA" : "N/A"}), avec un dénivelé de +${Math.round(dPlus)} m / -${Math.round(dMinus)} m.`;
+
+  const cartes = [
+    ["Distance réelle", `${distKm.toFixed(2)} km`],
+    ["Durée active", fmtDuree(tempsTot)],
+    ["Allure moyenne", `${fmtAllure(allureMoy)} (${isFinite(pctVmaMoy) ? pctVmaMoy.toFixed(1) + "% VMA" : "N/A"})`],
+    ["FC moyenne", `${isFinite(fcMoy) ? fcMoy.toFixed(1) + " bpm" : "N/A"} (${isFinite(pctFcMaxMoy) ? pctFcMaxMoy.toFixed(1) + "% FCmax" : "N/A"})`],
+    ["FC max relevée", isFinite(fcMaxObs) ? `${fcMaxObs} bpm` : "N/A"],
+    ["D+ / D-", `+${Math.round(dPlus)} m / -${Math.round(dMinus)} m`]
+  ];
+  document.getElementById("cartesResume").innerHTML = cartes.map(([k, v]) =>
+    `<div class="card"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div></div>`
+  ).join("");
+
+  document.querySelector("#tableQuarts tbody").innerHTML = quartsRows.map(q =>
+    `<tr><td>${q.nomQ}</td><td>${fmtAllure(q.allQ)}</td><td>${isFinite(q.pctVQ) ? q.pctVQ.toFixed(1) + "%" : "N/A"}</td>` +
+    `<td>${isFinite(q.fcMQ) ? q.fcMQ.toFixed(1) + " bpm" : "N/A"}</td>${tdZone(q.pctFQ)}` +
+    `<td>${isFinite(q.fcXQ) ? q.fcXQ + " bpm" : "N/A"}</td><td>${Math.round(q.dpQ)}</td><td>${Math.round(q.dmQ)}</td>` +
+    `${tdEcart(q.ecartQ)}` +
+    `<td>${isFinite(q.effQ) ? q.effQ.toFixed(5) : "N/A"}</td></tr>`
+  ).join("");
+
+  document.querySelector("#tableTroncons tbody").innerHTML = troncons.map(t =>
+    `<tr><td>${t.id}</td><td>${t.bornes}</td><td>${t.dk.toFixed(2)}</td><td>${fmtDuree(t.dt)}</td>` +
+    `<td>${fmtAllure(t.allT)}</td><td>${isFinite(t.pctVT) ? t.pctVT.toFixed(1) + "%" : "N/A"}</td><td>${fmtAllure(t.gapT)}</td>` +
+    `<td>${isFinite(t.fcMT) ? t.fcMT.toFixed(1) : "N/A"}</td>${tdZone(t.pctFT)}` +
+    `<td>${isFinite(t.fcXT) ? t.fcXT : "N/A"}</td><td>${Math.round(t.dpT)}</td><td>${Math.round(t.dmT)}</td>` +
+    `<td>${(t.penteT >= 0 ? "+" : "") + t.penteT.toFixed(1)}%</td>` +
+    `${tdEcart(t.ecartSKm)}` +
+    `<td>${isFinite(t.effT) ? t.effT.toFixed(5) : "N/A"}</td></tr>`
+  ).join("");
+
+  dernierResultat = {
+    nom: document.getElementById("nomCourse").value || "Course",
+    date: document.getElementById("dateCourse").value || "",
+    pasM, vma, fcMax, distKm, tempsTot, allureMoy, pctVmaMoy, fcMoy, fcMaxObs, pctFcMaxMoy, dPlus, dMinus
+  };
+}
+
+/** Vérifie qu'un fichier a été analysé avant tout export ; sinon affiche un message. */
+function exportPret() {
+  if (!pointsCourse.length) { zoneErreur.textContent = "Charge et analyse d'abord un fichier .fit ou .gpx."; return false; }
+  if (!dernierResultat) analyserCourse();
+  return true;
+}
+
+/** Nom de fichier propre : rapport_<course>_<date>.<ext> (accents et caractères spéciaux retirés). */
+function nomFichierRapport(ext) {
+  const slug = (dernierResultat.nom + "_" + dernierResultat.date)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return `rapport_${slug}.${ext}`;
+}
+
+// Export HTML : le rapport est copié AVEC la feuille de style de la page (fichier autonome, mise en page identique)
+document.getElementById("btnExportHtml").addEventListener("click", () => {
+  if (!exportPret()) return;
+  const css = document.querySelector("style").textContent;
+  const contenu = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1.0">` +
+    `<title>${escapeHtml(dernierResultat.nom)}</title><style>${css}</style></head>` +
+    `<body><div class="container">${document.getElementById("rapportContainer").outerHTML}</div></body></html>`;
+  telechargerFichier(nomFichierRapport("html"), contenu, "text/html;charset=utf-8;");
+});
+
+/** Déclenche le téléchargement d'un fichier texte généré dans le navigateur (BOM UTF-8 pour les accents). */
+function telechargerFichier(nomFichier, texte, mime) {
+  const blob = new Blob(["\uFEFF" + texte], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nomFichier;
+  document.body.appendChild(a); // requis par certains navigateurs (Firefox, Safari)
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500); // pas tout de suite : Safari annulerait le téléchargement
+}
+
+document.getElementById("dateCourse").valueAsDate = new Date(); // date du jour par défaut
+majEnteteSeule();
+</script>
+</body>
+</html>
