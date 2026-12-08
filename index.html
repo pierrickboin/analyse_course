@@ -216,6 +216,15 @@
     table { font-size: 10px; } th, td { padding: 3px 5px; }
     tr, .card { break-inside: avoid; } h2 { break-after: avoid; }
   }
+  /* ===== Performance & qualification ===== */
+  .cat-ligne { margin: 6px 0 10px; font-size: 14px; }
+  .cat-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--nuit); font-weight: 700; }
+  /* ===== Profils altimétriques par section (trail) ===== */
+  .profils-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 8px; }
+  .profil-card { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: #fff; break-inside: avoid; }
+  .profil-card h3 { margin: 0 0 4px; font-size: 13px; color: var(--nuit); }
+  .profil-card svg { display: block; width: 100%; height: auto; }
+  .profil-card .stats { margin-top: 4px; font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -269,10 +278,58 @@
         <label>Carte</label>
         <label class="check"><input type="checkbox" id="fondCarte" checked> Fond de carte en ligne</label>
       </div>
+      <!-- CONTEXTE DE COURSE (tout est facultatif sauf le type) -->
+      <div>
+        <label for="typeCourse">Type de course</label>
+        <select id="typeCourse">
+          <option value="route">Route</option>
+          <option value="nature">Nature</option>
+          <option value="trail">Trail</option>
+        </select>
+      </div>
+
+      <div id="blocDistRoute">
+        <label for="distRoute">Distance (route)</label>
+        <select id="distRoute">
+          <option value="5km">5 km</option>
+          <option value="10km" selected>10 km</option>
+          <option value="semi">Semi-marathon</option>
+          <option value="marathon">Marathon</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="anneeNaissance">Année de naissance (facultatif)</label>
+        <input type="number" id="anneeNaissance" min="1900" max="2030" step="1" placeholder="Ex. 1985">
+      </div>
+
+      <div>
+        <label for="sexe">Sexe (facultatif)</label>
+        <select id="sexe">
+          <option value="">Non précisé (barème hommes)</option>
+          <option value="H">Homme</option>
+          <option value="F">Femme</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="placeCourse">Place (facultatif)</label>
+        <input type="number" id="placeCourse" min="1" step="1" placeholder="Ex. 123">
+      </div>
+
+      <div>
+        <label for="nbParticipants">Nombre de participants (facultatif)</label>
+        <input type="number" id="nbParticipants" min="1" step="1" placeholder="Ex. 1500">
+      </div>
+
+      <div>
+        <label for="tempsOfficiel">Temps officiel (facultatif)</label>
+        <input type="text" id="tempsOfficiel" placeholder="Ex. 38:12 ou 1:25:30">
+      </div>
     </div>
 
     <!-- DÉCOUPAGE PERSONNALISÉ PAR POINTS (MONTÉES, DESCENTES, RAVITOS — MAX 20 POINTS) -->
-    <div class="points-box">
+    <div class="points-box" id="blocPointsTrail">
       <div class="points-header">
         <label for="nbPointsTrail">Points clés / découpage trail (0 à 20 points max) :</label>
         <input type="number" id="nbPointsTrail" min="0" max="20" step="1" value="0">
@@ -296,6 +353,13 @@
     <p id="enteteCourse"><strong>Course :</strong> Course — <strong>Date :</strong> — <strong>Pas :</strong> 1000 m — <strong>VMA :</strong> 17.0 km/h — <strong>FC max :</strong> 180 bpm</p>
     <p id="syntheseEcrite" class="note" style="font-size:14px; color:#374151;"></p>
     <div class="cards" id="cartesResume"></div>
+
+    <!-- PERFORMANCE : catégorie FFA, minima de qualification, classement (rempli par majPerformance) -->
+    <div id="sectionPerf" style="display:none">
+      <h2 style="font-size:15px;">Performance, catégorie et qualification</h2>
+      <div id="contenuPerf"></div>
+    </div>
+
 
     <!-- CARTE : tracé coloré selon l'allure (masquée si le fichier n'a pas de position GPS) -->
     <div id="sectionCarte" style="display:none">
@@ -342,6 +406,21 @@
     </div>
     <p class="note" id="noteSections">Allure, FC et écart sont mesurés sur les portions roulantes (|pente| ≤ 3 %) ; D+ et D- portent sur l'ensemble du quart.</p>
 
+    <!-- TRAIL : un profil altimétrique par section (rempli par majProfilsSections ; masqué hors trail) -->
+    <div id="sectionProfilsSections" style="display:none">
+      <h2 style="font-size:15px;">Profil altimétrique de chaque section</h2>
+      <div class="profils-grid" id="grilleProfilsSections"></div>
+      <div class="legende-pente">
+        <strong>Pente :</strong>
+        <span><i style="background:#3b82f6;"></i> Descente (&lt; −3 %)</span>
+        <span><i style="background:#22c55e;"></i> Plat / roulant (−3 à +5 %)</span>
+        <span><i style="background:#eab308;"></i> Faux-plat montant (+5 à +10 %)</span>
+        <span><i style="background:#f97316;"></i> Montée (+10 à +15 %)</span>
+        <span><i style="background:#ef4444;"></i> Montée raide (&gt; +15 %)</span>
+      </div>
+      <p class="note">Chaque profil a sa propre échelle d'altitude (min et max de la section indiqués à gauche). Km-effort = distance + D+/100 ; VAM = vitesse ascensionnelle (m de D+ par heure), affichée à partir de 50 m de D+.</p>
+    </div>
+
     <!-- 2. AU MILIEU : LES TRONÇONS -->
     <h2>2. Détail par tronçon régulier</h2>
     <div class="table-wrap">
@@ -368,12 +447,155 @@
           <tr><td><strong>GAP</strong></td><td>Allure équivalente sur le plat à effort physiologique comparable (compense montée et descente).</td></tr>
           <tr><td><strong>Vitesse/FC</strong></td><td>Efficacité cardiovasculaire sur la période ou le tronçon : vitesse moyenne (m/s) divisée par la fréquence cardiaque moyenne (bpm) ; permet d'observer la dérive cardiaque quand ce ratio baisse à allure comparable.</td></tr>
           <tr><td><strong>Couleurs</strong></td><td>%FCmax : gris &lt; 60 %, bleu 60-70 %, vert 70-80 %, orange 80-90 %, rouge &gt; 90 % (zones Z1 à Z5). Écart moy : vert = plus rapide que ta moyenne, rouge = plus lent.</td></tr>
+          <tr><td><strong>Temps médian France</strong></td><td>Fourchette approximative des temps médians (tous âges) par distance et par sexe, saisie dans le bloc « DONNÉES ». Ton écart est calculé par rapport au milieu de la fourchette.</td></tr>
+          <tr><td><strong>Catégorie</strong></td><td>Catégorie FFA déduite de l'année de naissance (tableau de la saison dans le bloc « DONNÉES FFA »). Sexe non précisé : barème hommes.</td></tr>
+          <tr><td><strong>Temps retenu</strong></td><td>Temps officiel saisi, sinon temps de la montre au kilomètre exact de la distance (la montre mesure souvent un peu plus que le parcours officiel).</td></tr>
+          <tr><td><strong>Écart au minima</strong></td><td>Temps retenu moins temps du barème : « Il te manque » (rouge) ou « Atteint, marge » (vert). Les minima ne suffisent pas seuls pour se qualifier.</td></tr>
           <tr><td><strong>%FCmax / FC max</strong></td><td>Pourcentage de la FC max de référence, suivi de la FC max relevée sur la période ou le tronçon.</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </div>
+
+<!-- =====================================================================
+     DONNÉES FFA ET MOYENNES — LE SEUL ENDROIT À MODIFIER CHAQUE SAISON
+     Les tableaux ci-dessous viennent d'athle.fr (Qualifications > Minima, saison 2027).
+     Pour mettre à jour : remplacer les valeurs, et mettre à jour « saison ».
+     Format des temps : 34'15 = 34 min 15 s · 38' = 38 min · 1h15'30 = 1 h 15 min 30 s · 2h00' = 2 h.
+     ===================================================================== -->
+<script id="donnees-ffa">
+const DONNEES_FFA = {
+  saison: 2027,
+  source: "athle.fr > Qualifications > Minima",
+
+  // Catégories d'âge : [code, libellé, année de naissance mini, année de naissance maxi] (bornes incluses).
+  // Une catégorie dépend uniquement de l'année de naissance pour la saison indiquée ci-dessus.
+  categories: [
+    ["U16", "U16 / Minimes",     2012, 2013],
+    ["U18", "U18 / Cadets",      2010, 2011],
+    ["U20", "U20 / Juniors",     2008, 2009],
+    ["U23", "U23 / Espoirs",     2005, 2007],
+    ["SE",  "Seniors",           1993, 2004],
+    ["M0",  "Masters 0",         1988, 1992],
+    ["M1",  "Masters 1",         1983, 1987],
+    ["M2",  "Masters 2",         1978, 1982],
+    ["M3",  "Masters 3",         1973, 1977],
+    ["M4",  "Masters 4",         1968, 1972],
+    ["M5",  "Masters 5",         1963, 1967],
+    ["M6",  "Masters 6",         1958, 1962],
+    ["M7",  "Masters 7",         1953, 1957],
+    ["M8",  "Masters 8",         1948, 1952],
+    ["M9",  "Masters 9",         1943, 1947],
+    ["M10", "Masters 10 et plus", 1900, 1942]
+  ]
+};
+
+// Minima de qualification aux championnats de France (route).
+// - metres  : distance officielle (sert à lire le temps de la montre au bon kilomètre)
+// - niveaux : un ou plusieurs niveaux ; colH / colF = numéro de colonne (en partant de 0, APRÈS le code catégorie)
+//             des temps Hommes / Femmes pour ce niveau
+// - lignes  : une ligne par catégorie : [codes de catégories séparés par « | », temps de la colonne 0, colonne 1, ...]
+//             Une catégorie absente d'une distance = pas de minima pour elle (ex. U18 sur semi-marathon).
+const MINIMA_FFA = {
+  "5km": {
+    libelle: "5 km", metres: 5000,
+    niveaux: [
+      { nom: "Minima A (finale)",         colH: 0, colF: 1 },
+      { nom: "Minima B (demi-finale)",    colH: 2, colF: 3 }
+    ],
+    //  catégorie  Hommes A  Femmes A  Hommes B  Femmes B
+    lignes: [
+      ["U18", "17'45", "22'00", "18'45", "23'00"],
+      ["U20", "17'15", "21'30", "18'15", "22'30"],
+      ["U23", "16'30", "20'45", "17'30", "21'45"],
+      ["SE",  "16'00", "20'15", "17'00", "21'15"],
+      ["M0",  "16'30", "20'45", "17'30", "21'45"],
+      ["M1",  "17'00", "22'00", "18'00", "23'00"],
+      ["M2",  "17'30", "23'00", "18'30", "24'00"],
+      ["M3",  "18'30", "23'30", "19'30", "24'30"],
+      ["M4",  "19'00", "24'30", "20'00", "25'30"],
+      ["M5",  "21'00", "25'00", "22'00", "26'00"],
+      ["M6",  "22'00", "26'30", "23'00", "27'30"],
+      ["M7",  "23'30", "28'00", "24'30", "29'00"],
+      ["M8",  "25'00", "30'00", "26'00", "31'00"],
+      ["M9",  "26'30", "31'00", "27'30", "32'00"],
+      ["M10", "28'00", "32'30", "29'00", "33'30"]
+    ]
+  },
+  "10km": {
+    libelle: "10 km", metres: 10000,
+    niveaux: [ { nom: "Minima", colH: 0, colF: 1 } ],
+    //  catégorie  Hommes   Femmes
+    lignes: [
+      ["U18", "38'",    "47'"],
+      ["U20", "37'",    "46'"],
+      ["U23", "35'",    "44'"],
+      ["SE",  "34'15",  "43'"],
+      ["M0",  "35'",    "44'"],
+      ["M1",  "36'30",  "47'"],
+      ["M2",  "37'",    "49'"],
+      ["M3",  "39'30",  "50'"],
+      ["M4",  "40'30",  "52'"],
+      ["M5",  "45'",    "53'"],
+      ["M6",  "47'",    "56'"],
+      ["M7",  "50'",    "1h00'"],
+      ["M8",  "53'",    "1h04'"],
+      ["M9",  "56'",    "1h07'"],
+      ["M10", "1h00'",  "1h10'"]
+    ]
+  },
+  "semi": {
+    libelle: "semi-marathon", metres: 21097.5,
+    niveaux: [ { nom: "Minima", colH: 0, colF: 1 } ],
+    //  catégorie  Hommes     Femmes
+    lignes: [
+      ["U20", "1h21'",    "1h55'"],      // « Juniors » dans le tableau FFA
+      ["U23", "1h17'",    "1h50'"],      // « Espoirs »
+      ["SE",  "1h15'30",  "1h45'"],
+      ["M0",  "1h17'30",  "1h47'30"],
+      ["M1",  "1h20'30",  "1h50'"],
+      ["M2",  "1h22'30",  "1h52'30"],
+      ["M3",  "1h27'",    "1h55'"],
+      ["M4",  "1h32'",    "1h57'30"],
+      ["M5",  "1h40'",    "2h00'"],
+      ["M6",  "1h44'",    "2h05'"],
+      ["M7",  "1h50'",    "2h10'"],
+      ["M8",  "1h55'",    "2h15'"],
+      ["M9",  "2h00'",    "2h20'"],
+      ["M10", "2h15'",    "2h30'"]
+    ]
+  },
+  "marathon": {
+    libelle: "marathon", metres: 42195,
+    niveaux: [ { nom: "Minima", colH: 0, colF: 1 } ],
+    //  catégories (regroupées)  Hommes    Femmes
+    lignes: [
+      ["U23|SE|M0", "2h48'",  "3h38'"],  // une seule ligne pour ces trois catégories
+      ["M1",        "3h08'",  "4h02'"],
+      ["M2",        "3h14'",  "4h08'"],
+      ["M3",        "3h20'",  "4h14'"],
+      ["M4",        "3h26'",  "4h20'"],
+      ["M5",        "3h34'",  "4h26'"],
+      ["M6",        "3h42'",  "4h32'"],
+      ["M7",        "3h50'",  "4h40'"],
+      ["M8",        "4h00'",  "4h50'"],
+      ["M9|M10",    "4h10'",  "5h00'"]   // « Masters 9 et + »
+    ]
+  }
+};
+
+// Temps MÉDIANS français par distance et par sexe (tous âges), sous forme de FOURCHETTE [mini, maxi].
+// ⚠ Valeurs approximatives, fournies sans source ni année précises : à confirmer ou à remplacer par une source officielle
+//   (ex. bilans FFA des courses sur route). La page compare ton temps au MILIEU de la fourchette.
+// Pour désactiver la comparaison d'une distance : supprimer sa ligne. Clés : "5km", "10km", "semi", "marathon" ; sexes : H / F.
+const MEDIANES_FR = {
+  "5km":      { H: ["25'30", "27'00"],  F: ["31'30", "33'30"] },
+  "10km":     { H: ["49'30", "51'30"],  F: ["59'00", "1h02'00"] },
+  "semi":     { H: ["1h50'", "1h55'"],  F: ["2h08'", "2h12'"] },
+  "marathon": { H: ["4h05'", "4h12'"],  F: ["4h32'", "4h40'"] }
+};
+</script>
 
 <script>
 const pasSlider = document.getElementById("pasAnalyse");
@@ -437,6 +659,7 @@ nbPointsInput.addEventListener("input", genererChampsPoints);
 listePointsDiv.addEventListener("change", () => { if (pointsCourse.length > 0) analyserCourse(); });
 
 function lirePointsTrail(distMaxKm) {
+  if (document.getElementById("typeCourse").value !== "trail") return [];   // route / nature : toujours 4 quarts
   const rows = Array.from(listePointsDiv.querySelectorAll(".point-item"));
   const bruts = [];
   rows.forEach((row, idx) => {
@@ -456,6 +679,13 @@ function lirePointsTrail(distMaxKm) {
   return filtres;
 }
 
+/** Libellé du type de course pour l'en-tête du rapport (ex. « Route 10 km », « Trail »). */
+function libelleType() {
+  const t = document.getElementById("typeCourse").value;
+  if (t === "route") { const d = document.getElementById("distRoute"); return "Route " + d.options[d.selectedIndex].text; }
+  return t === "trail" ? "Trail" : "Nature";
+}
+
 function majEnteteSeule() {
   const nom = document.getElementById("nomCourse").value || "Course";
   const date = document.getElementById("dateCourse").value || "";
@@ -463,7 +693,7 @@ function majEnteteSeule() {
   const vma = parseFloat(vmaSlider.value).toFixed(1);
   const fcm = parseInt(fcMaxSlider.value, 10);
   document.getElementById("enteteCourse").innerHTML =
-    `<strong>Course :</strong> ${escapeHtml(nom)} — <strong>Date :</strong> ${escapeHtml(date)} — <strong>Pas :</strong> ${pas} m — <strong>VMA :</strong> ${vma} km/h — <strong>FC max :</strong> ${fcm} bpm`;
+    `<strong>Course :</strong> ${escapeHtml(nom)} — <strong>Date :</strong> ${escapeHtml(date)} — <strong>Pas :</strong> ${pas} m — <strong>VMA :</strong> ${vma} km/h — <strong>FC max :</strong> ${fcm} bpm — <strong>Type :</strong> ${escapeHtml(libelleType())}`;
 }
 
 function lisserAltitude(pts, fen) {
@@ -872,6 +1102,7 @@ function analyserCourse() {
       sectionsRows.push({
         nomQ: `${jalons[s].label} → ${jalons[s + 1].label}`,
         bornes: `${jalons[s].km.toFixed(2)}-${jalons[s + 1].km.toFixed(2)}`,
+        startM, endM,   // bornes en mètres : servent à dessiner le profil de la section
         ...st
       });
     }
@@ -995,12 +1226,250 @@ function analyserCourse() {
 
   majCarte(enriched, allureMoy, pointsTrail);
   majProfil(enriched, distKm, pointsTrail);
+  majPerformance(enriched, distKm, tempsTot, hasValidTime);   // catégorie, minima, classement
+  majProfilsSections(enriched, modeTrail ? sectionsRows : []);   // un profil par section (trail)
 
   dernierResultat = {
     nom: document.getElementById("nomCourse").value || "Course",
     date: document.getElementById("dateCourse").value || "",
     pasM, vma, fcMax, distKm, tempsTot, allureMoy, pctVmaMoy, fcMoy, fcMaxObs, pctFcMaxMoy, dPlus, dMinus
   };
+}
+
+/* =====================================================================
+   CONTEXTE DE COURSE : type, catégorie FFA, minima de qualification, classement
+   - Les DONNÉES (catégories, minima, moyennes) sont dans le bloc <script id="donnees-ffa"> en haut de la page :
+     c'est le seul endroit à modifier chaque saison. Ce bloc-ci ne contient que la LOGIQUE.
+   - Tout est facultatif et calculé dans le navigateur. L'année de naissance n'est jamais écrite dans le rapport.
+   - Route  : catégorie + écart aux minima (+ moyenne française si renseignée) + classement.
+     Nature : quarts (comme la route) + classement.   Trail : points clés (sections) + classement.
+   ===================================================================== */
+const typeSel = document.getElementById("typeCourse");
+const distRouteSel = document.getElementById("distRoute");
+const anneeInput = document.getElementById("anneeNaissance");
+const sexeSel = document.getElementById("sexe");
+const placeInput = document.getElementById("placeCourse");
+const partInput = document.getElementById("nbParticipants");
+const tempsOffInput = document.getElementById("tempsOfficiel");
+let perfCtx = null;   // dernières données analysées : permet de rafraîchir la section sans refaire toute l'analyse
+
+/** Type de course choisi : "route", "nature" ou "trail". */
+function typeCourse() { return typeSel.value; }
+
+/** Affiche seulement les champs utiles : distance pour la route, points clés pour le trail. */
+function appliquerVisibiliteType() {
+  const t = typeCourse();
+  document.getElementById("blocDistRoute").style.display = t === "route" ? "" : "none";
+  document.getElementById("blocPointsTrail").style.display = t === "trail" ? "" : "none";
+}
+
+/** Changement de type : les sections changent (quarts ou points clés), donc on refait l'analyse complète. */
+function majType() {
+  appliquerVisibiliteType();
+  majEnteteSeule();
+  if (pointsCourse.length > 0) analyserCourse();
+}
+
+/** Convertit un temps de barème (« 1h20'30 », « 34'15 », « 38' », « 2h00' ») en secondes ; NaN si illisible. */
+function hms(txt) {
+  const m = /^(?:(\d+)h)?(\d+)?(?:'(\d+)?)?$/.exec(String(txt).trim());
+  if (!m) return NaN;
+  return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+}
+
+/** Convertit un temps saisi (« 38:12 », « 1:25:30 », « 1h25'30 ») en secondes ; NaN si vide ou invalide. */
+function parseTemps(str) {
+  const txt = String(str || "").trim();
+  if (!txt) return NaN;
+  if (/h|'/i.test(txt)) return hms(txt.toLowerCase());
+  const p = txt.split(":");
+  if (p.length < 2 || p.length > 3 || p.some(x => !/^\d+$/.test(x.trim()))) return NaN;
+  const n = p.map(x => parseInt(x, 10));
+  return n.length === 3 ? n[0] * 3600 + n[1] * 60 + n[2] : n[0] * 60 + n[1];
+}
+
+/** Secondes -> texte « 1h20'30 » ou « 36'30 » (format des barèmes FFA). */
+function fmtMinima(sec) {
+  const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const p = n => String(n).padStart(2, "0");
+  return h > 0 ? `${h}h${p(m)}'${p(r)}` : `${m}'${p(r)}`;
+}
+
+/** Catégorie FFA ([code, libellé, ...]) pour une année de naissance ; null si hors tableau (ex. plus jeune que U16). */
+function categorieFFA(annee) {
+  return DONNEES_FFA.categories.find(c => annee >= c[2] && annee <= c[3]) || null;
+}
+
+/** Minima d'une catégorie pour une distance et un sexe : [{nom, sec}, ...] (vide si pas de minima pour cette catégorie). */
+function trouverMinima(cleDistance, codeCat, sexe) {
+  const cfg = MINIMA_FFA[cleDistance];
+  const ligne = cfg.lignes.find(l => l[0].split("|").includes(codeCat));
+  if (!ligne) return [];
+  return cfg.niveaux.map(n => ({ nom: n.nom, sec: hms(ligne[1 + (sexe === "F" ? n.colF : n.colH)]) }));
+}
+
+/** Temps (s) écoulé quand la montre atteint cibleM mètres, par interpolation ; NaN si la trace est plus courte. */
+function tempsAuKm(pts, cibleM) {
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i].distM >= cibleM) {
+      const a = pts[i - 1], b = pts[i], dd = b.distM - a.distM;
+      const f = dd > 0 ? (cibleM - a.distM) / dd : 0;
+      return a.tempsCum + f * (b.tempsCum - a.tempsCum);
+    }
+  }
+  return NaN;
+}
+
+/** Bloc « route » : catégorie, temps retenu, écart aux minima, moyenne française. Renvoie du HTML. */
+function blocRoute(pts, distKm, tempsTot, hasValidTime) {
+  const cle = distRouteSel.value, cfg = MINIMA_FFA[cle];
+  const sexeVide = sexeSel.value === "", sexe = sexeSel.value || "H";   // sexe non précisé = barème hommes
+  const annee = parseInt(anneeInput.value, 10);
+  const cat = isFinite(annee) ? categorieFFA(annee) : null;
+  const out = [];
+
+  // 1) Quel temps comparer ? Priorité au temps officiel ; sinon temps de la montre au kilomètre exact (la montre
+  //    mesure souvent un peu plus que la distance officielle) ; sinon estimation si la trace est à moins de 3 % de la distance.
+  let temps = NaN, source = "";
+  const off = parseTemps(tempsOffInput.value);
+  if (isFinite(off) && off > 0) { temps = off; source = "temps officiel saisi"; }
+  else if (hasValidTime) {
+    const t = tempsAuKm(pts, cfg.metres);
+    if (isFinite(t)) { temps = t; source = `temps de ta montre à ${(cfg.metres / 1000).toFixed(3).replace(".", ",")} km`; }
+    else if (distKm * 1000 >= cfg.metres * 0.97) { temps = tempsTot * cfg.metres / (distKm * 1000); source = "estimé : trace légèrement plus courte que la distance officielle"; }
+  }
+
+  // 2) En-tête : catégorie et sexe
+  out.push(`<p class="cat-ligne"><strong>Route · ${cfg.libelle}</strong> — ` +
+    (cat ? `catégorie <span class="cat-badge">${escapeHtml(cat[1])}</span>` : "catégorie inconnue (renseigne ton année de naissance)") +
+    ` · ${sexe === "F" ? "Femme" : "Homme"}${sexeVide ? " (sexe non précisé : barème hommes)" : ""}</p>`);
+  out.push(isFinite(temps)
+    ? `<p class="note">Temps retenu : <strong>${fmtMinima(temps)}</strong> (${source}). Distance mesurée par la montre : ${distKm.toFixed(2)} km.</p>`
+    : `<p class="note">Temps indisponible pour le ${cfg.libelle} : trace trop courte ou sans horodatage. Saisis ton temps officiel pour comparer.</p>`);
+
+  // 3) Écart aux minima de qualification (« il te manque … »)
+  if (cat) {
+    const niveaux = trouverMinima(cle, cat[0], sexe);
+    if (!niveaux.length) {
+      out.push(`<p class="note">Pas de minima FFA (saison ${DONNEES_FFA.saison}) pour la catégorie ${escapeHtml(cat[1])} sur ${cfg.libelle}.</p>`);
+    } else {
+      const lignes = niveaux.map(n => {
+        const diff = isFinite(temps) ? Math.round(temps - n.sec) : NaN;
+        const cellule = !isFinite(diff) ? "<td>N/A</td>"
+          : diff <= 0 ? `<td class="moins">Atteint, marge ${fmtMinima(-diff)}</td>`
+          : `<td class="plus">Il te manque ${fmtMinima(diff)}</td>`;
+        return `<tr><td>${escapeHtml(n.nom)}</td><td><strong>${fmtMinima(n.sec)}</strong></td><td>${isFinite(temps) ? fmtMinima(temps) : "N/A"}</td>${cellule}</tr>`;
+      }).join("");
+      out.push(`<div class="table-wrap"><table><thead><tr><th>Barème ${DONNEES_FFA.saison} (${sexe === "F" ? "femmes" : "hommes"})</th><th>Temps à réaliser</th><th>Ton temps</th><th>Écart</th></tr></thead><tbody>${lignes}</tbody></table></div>`);
+    }
+  }
+
+  // 4) Comparaison au temps médian français (fourchette MEDIANES_FR ; on compare au MILIEU de la fourchette)
+  const fm = MEDIANES_FR[cle] && MEDIANES_FR[cle][sexe];
+  const bornes = fm ? fm.map(hms) : null;
+  if (bornes && bornes.every(isFinite) && isFinite(temps)) {
+    const milieu = (bornes[0] + bornes[1]) / 2;
+    const pct = (milieu - temps) / milieu * 100;   // > 0 : plus rapide que le milieu de la fourchette
+    const situation = temps < bornes[0] ? "plus rapide que la fourchette médiane" : temps > bornes[1] ? "plus lent que la fourchette médiane" : "dans la fourchette médiane";
+    out.push(`<p class="note">Temps médian en France, ${cfg.libelle} ${sexe === "F" ? "femmes" : "hommes"} (tous âges, estimation) : <strong>${fmtMinima(bornes[0])} à ${fmtMinima(bornes[1])}</strong> → tu es ${situation}, soit <strong>${Math.abs(pct).toFixed(1)} % ${pct >= 0 ? "plus rapide" : "plus lent"}</strong> que le milieu (${fmtMinima(milieu)}).</p>`);
+  }
+
+  out.push(`<p class="note">Barèmes FFA saison ${DONNEES_FFA.saison} (${DONNEES_FFA.source}). Le minima ne suffit pas toujours : course labellisée FFA, période de qualification et licence compétition sont aussi exigées.</p>`);
+  return out.join("");
+}
+
+/** Remplit la section « Performance » : bloc route (si route) + classement (si place et participants renseignés). */
+function majPerformance(pts, distKm, tempsTot, hasValidTime) {
+  perfCtx = { pts, distKm, tempsTot, hasValidTime };
+  const parts = [];
+  if (typeCourse() === "route") parts.push(blocRoute(pts, distKm, tempsTot, hasValidTime));
+
+  const place = parseInt(placeInput.value, 10), nbPart = parseInt(partInput.value, 10);
+  if (place >= 1 && nbPart >= place) {
+    const devant = (nbPart - place) / nbPart * 100, top = place / nbPart * 100;
+    parts.push(`<p class="cat-ligne">Classement : <strong>${place}${place === 1 ? "er" : "e"}</strong> sur ${nbPart} — devant <strong>${devant.toFixed(1)} %</strong> des participants (top ${top.toFixed(1)} %).</p>`);
+  }
+  document.getElementById("contenuPerf").innerHTML = parts.join("");
+  document.getElementById("sectionPerf").style.display = parts.length ? "" : "none";
+}
+
+/** Rafraîchit uniquement la section Performance (champs modifiés) sans toucher à la carte ni aux tableaux. */
+function rafraichirPerf() {
+  if (perfCtx) majPerformance(perfCtx.pts, perfCtx.distKm, perfCtx.tempsTot, perfCtx.hasValidTime);
+}
+
+typeSel.addEventListener("change", majType);
+[distRouteSel, anneeInput, sexeSel, placeInput, partInput, tempsOffInput].forEach(el => {
+  el.addEventListener("input", rafraichirPerf);
+  el.addEventListener("change", rafraichirPerf);
+});
+distRouteSel.addEventListener("change", majEnteteSeule);
+appliquerVisibiliteType();
+
+/* =====================================================================
+   PROFIL ALTIMÉTRIQUE PAR SECTION (trail)
+   Un petit graphique SVG par section entre deux points clés : même code couleur de pente que le profil de la course
+   entière. Le SVG est du texte vectoriel : il part tel quel dans le rapport HTML exporté et s'imprime nettement.
+   ===================================================================== */
+
+/** Couleur de pente (mêmes seuils que la légende) : descente bleu, plat vert, faux-plat jaune, montée orange, raide rouge. */
+function couleurPenteHex(p) {
+  return p < -3 ? "#3b82f6" : p <= 5 ? "#22c55e" : p <= 10 ? "#eab308" : p <= 15 ? "#f97316" : "#ef4444";
+}
+
+/** SVG du profil d'une section [startM, endM] (altitude lissée, segments colorés selon la pente). "" si trop peu de points. */
+function profilSectionSVG(pts, startM, endM) {
+  const W = 360, H = 150, ml = 40, mr = 8, mt = 8, mb = 22;                 // taille et marges du dessin
+  const sel = pts.filter(p => p.distM >= startM && p.distM <= endM + 0.5 && isFinite(p.altS));
+  if (sel.length < 2) return "";
+  const pas = Math.max(1, Math.floor(sel.length / 160));                      // ~160 points max par profil (SVG léger)
+  const P = sel.filter((_, i) => i % pas === 0 || i === sel.length - 1);
+  let rMin = Infinity, rMax = -Infinity;
+  for (const p of P) { rMin = Math.min(rMin, p.altS); rMax = Math.max(rMax, p.altS); }
+  let aMin = rMin, aMax = rMax;
+  if (aMax - aMin < 20) { const c = (aMin + aMax) / 2; aMin = c - 10; aMax = c + 10; }   // section plate : évite un profil « écrasé »
+  const pad = (aMax - aMin) * 0.08; aMin -= pad; aMax += pad;
+  const d0 = P[0].distM, d1 = P[P.length - 1].distM, span = Math.max(1, d1 - d0);
+  const X = d => ml + (d - d0) / span * (W - ml - mr);
+  const Y = a => mt + (1 - (a - aMin) / (aMax - aMin)) * (H - mt - mb);
+  const f = v => v.toFixed(1);
+  const yBas = H - mb;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Profil altimétrique de la section">`;
+  // aire sous la courbe (fond clair), puis axe du bas
+  svg += `<polygon fill="#e0f2fe" points="${f(X(d0))},${f(yBas)} ${P.map(p => f(X(p.distM)) + "," + f(Y(p.altS))).join(" ")} ${f(X(d1))},${f(yBas)}"/>`;
+  svg += `<line x1="${ml}" y1="${f(yBas)}" x2="${W - mr}" y2="${f(yBas)}" stroke="#94a3b8" stroke-width="1"/>`;
+  // lignes pointillées et libellés d'altitude (min / max réels de la section)
+  for (const a of [rMax, rMin]) {
+    svg += `<line x1="${ml}" y1="${f(Y(a))}" x2="${W - mr}" y2="${f(Y(a))}" stroke="#cbd5e1" stroke-width="0.7" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${ml - 4}" y="${f(Y(a) + 3)}" font-size="10" fill="#475569" text-anchor="end">${Math.round(a)} m</text>`;
+  }
+  // courbe : un petit segment par couple de points, coloré selon la pente
+  for (let i = 1; i < P.length; i++) {
+    svg += `<line x1="${f(X(P[i - 1].distM))}" y1="${f(Y(P[i - 1].altS))}" x2="${f(X(P[i].distM))}" y2="${f(Y(P[i].altS))}" stroke="${couleurPenteHex(P[i].pente)}" stroke-width="2.6" stroke-linecap="round"/>`;
+  }
+  // graduation en km (début et fin de section)
+  svg += `<text x="${ml}" y="${H - 6}" font-size="10" fill="#475569" text-anchor="start">${(d0 / 1000).toFixed(1)} km</text>`;
+  svg += `<text x="${W - mr}" y="${H - 6}" font-size="10" fill="#475569" text-anchor="end">${(d1 / 1000).toFixed(1)} km</text>`;
+  return svg + "</svg>";
+}
+
+/** Remplit la grille des profils : une carte (titre, profil, chiffres clés) par section. Masquée si aucune section trail. */
+function majProfilsSections(pts, sections) {
+  const bloc = document.getElementById("sectionProfilsSections"), grille = document.getElementById("grilleProfilsSections");
+  const cartes = sections.filter(q => isFinite(q.startM)).map(q => {
+    const svg = profilSectionSVG(pts, q.startM, q.endM);
+    if (!svg) return "";
+    const kmEffort = q.dk + q.dpT / 100;                                       // km-effort = km + D+/100
+    const vam = isFinite(q.dt) && q.dt > 0 && q.dpT >= 50 ? Math.round(q.dpT / (q.dt / 3600)) : NaN;   // VAM : m de D+ par heure
+    const infos = [
+      `${q.dk.toFixed(2)} km`, `D+ ${Math.round(q.dpT)} m / D- ${Math.round(q.dmT)} m`, `${kmEffort.toFixed(1)} km-effort`,
+      isFinite(q.dt) ? fmtDuree(q.dt) : null, isFinite(q.allT) ? fmtAllure(q.allT) : null, isFinite(vam) ? `VAM ${vam} m/h` : null
+    ].filter(Boolean).join(" · ");
+    return `<div class="profil-card"><h3>${escapeHtml(q.nomQ)}</h3>${svg}<div class="stats">${escapeHtml(infos)}</div></div>`;
+  }).filter(Boolean);
+  grille.innerHTML = cartes.join("");
+  bloc.style.display = cartes.length ? "" : "none";
 }
 
 function exportPret() {
