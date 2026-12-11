@@ -399,12 +399,13 @@
     <div class="table-wrap">
       <table id="tableQuarts">
         <thead>
-          <tr><th>Section</th><th>Bornes (km)</th><th>Dist (km)</th><th>Durée</th><th>Allure moy</th><th>GAP</th><th>%VMA</th><th>FC moy</th><th>%FCmax</th><th>FC max</th><th>D+ (m)</th><th>D- (m)</th><th>Pente</th><th>Écart moy</th><th>Vitesse/FC</th></tr>
+          <tr><th>Section</th><th>Bornes (km)</th><th>Dist (km)</th><th>Durée</th><th>Allure moy</th><th>GAP</th><th>%VMA</th><th>FC moy</th><th>%FCmax</th><th>FC max</th><th>D+ (m)</th><th>D- (m)</th><th>Pente</th><th>Écart moy</th><th>m/battement</th><th>m/batt. (GAP)</th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
     <p class="note" id="noteSections">Allure, FC et écart sont mesurés sur les portions roulantes (|pente| ≤ 3 %) ; D+ et D- portent sur l'ensemble du quart.</p>
+    <p class="note"><strong>m/battement</strong> = distance parcourue à chaque battement de cœur (vitesse ÷ FC × 60). Plus la valeur est haute, plus tu es efficace. À comparer uniquement entre sections de pente similaire : la colonne « GAP » corrige en partie l'effet de la pente. Détails dans la section 3.</p>
 
     <!-- TRAIL : un profil altimétrique par section (rempli par majProfilsSections ; masqué hors trail) -->
     <div id="sectionProfilsSections" style="display:none">
@@ -429,12 +430,13 @@
           <tr>
             <th>ID</th><th>Tronçon (km)</th><th>Dist (km)</th><th>Durée</th><th>Allure moy</th>
             <th>%VMA</th><th>GAP</th><th>FC moy</th><th>%FCmax</th><th>FC max</th>
-            <th>D+ (m)</th><th>D- (m)</th><th>Pente</th><th>Écart moy</th><th>Vitesse/FC</th>
+            <th>D+ (m)</th><th>D- (m)</th><th>Pente</th><th>Écart moy</th><th>m/battement</th><th>m/batt. (GAP)</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
+    <p class="note"><strong>m/battement</strong> = distance parcourue à chaque battement de cœur (vitesse ÷ FC × 60). Plus la valeur est haute, plus tu es efficace. À comparer uniquement entre sections de pente similaire : la colonne « GAP » corrige en partie l'effet de la pente. Détails dans la section 3.</p>
 
     <!-- 3. EN BAS : EXPLICATION DES CHAMPS -->
     <h2>3. Explication des champs et indicateurs</h2>
@@ -445,7 +447,9 @@
           <tr><td><strong>%VMA</strong></td><td>Pourcentage de la VMA développé sur la période ou le tronçon : (vitesse en km/h / VMA) × 100.</td></tr>
           <tr><td><strong>Écart moy</strong></td><td>Écart d'allure en secondes/km par rapport à la moyenne de la course (- = plus rapide, + = plus lent).</td></tr>
           <tr><td><strong>GAP</strong></td><td>Allure équivalente sur le plat à effort physiologique comparable (compense montée et descente).</td></tr>
-          <tr><td><strong>Vitesse/FC</strong></td><td>Efficacité cardiovasculaire sur la période ou le tronçon : vitesse moyenne (m/s) divisée par la fréquence cardiaque moyenne (bpm) ; permet d'observer la dérive cardiaque quand ce ratio baisse à allure comparable.</td></tr>
+          <tr><td><strong>m/battement</strong></td><td>Efficacité cardiovasculaire : mètres parcourus à chaque battement de cœur = vitesse (m/s) ÷ FC (bpm) × 60. Exemple : 1,00 m signifie que chaque battement te fait avancer d'un mètre. Plus la valeur est haute, plus tu avances pour un même effort cardiaque. Les moments à moins de 1,2 m/s (arrêts, marche très lente) sont exclus du calcul.</td></tr>
+          <tr><td><strong>m/batt. (GAP)</strong></td><td>Même calcul avec la vitesse ajustée à la pente (GAP) : il neutralise en partie l'effet du dénivelé, ce qui permet de comparer une montée à un plat ou à une descente un peu plus honnêtement. Ce reste une approximation (terrain technique, marche en montée raide, descentes).</td></tr>
+          <tr><td><strong>Comment lire m/battement</strong></td><td>1) Compare une section à une autre de pente SIMILAIRE (ex. deux montées à +12 %, ou deux portions de plat) : une baisse de quelques % entre le début et la fin signale de la dérive cardiaque ou de la fatigue (chaleur, déshydratation, manque d'énergie la faussent aussi). 2) Sans correction de pente, la montée donne toujours une valeur basse et la descente une valeur haute : c'est normal et sans rapport avec ta forme. 3) Le cœur met 1 à 2 minutes à suivre un changement d'effort : sur une section très courte, la valeur est peu fiable. 4) Le niveau absolu dépend du terrain et de toi (plus bas en trail qu'à plat sur route) : compare-toi à tes propres sorties.</td></tr>
           <tr><td><strong>Couleurs</strong></td><td>%FCmax : gris &lt; 60 %, bleu 60-70 %, vert 70-80 %, orange 80-90 %, rouge &gt; 90 % (zones Z1 à Z5). Écart moy : vert = plus rapide que ta moyenne, rouge = plus lent.</td></tr>
           <tr><td><strong>Temps médian France</strong></td><td>Fourchette approximative des temps médians (tous âges) par distance et par sexe, saisie dans le bloc « DONNÉES ». Ton écart est calculé par rapport au milieu de la fourchette.</td></tr>
           <tr><td><strong>Catégorie</strong></td><td>Catégorie FFA déduite de l'année de naissance (tableau de la saison dans le bloc « DONNÉES FFA »). Sexe non précisé : barème hommes.</td></tr>
@@ -712,6 +716,11 @@ function tdZone(p) {
   if (!isFinite(p)) return "<td>N/A</td>";
   const z = p < 60 ? 1 : p < 70 ? 2 : p < 80 ? 3 : p < 90 ? 4 : 5;
   return `<td class="z${z}">${p.toFixed(1)}%</td>`;
+}
+
+/** Efficacité en mètres par battement de cœur : (m/s ÷ bpm) × 60. Plus c'est haut, plus tu avances pour un même effort cardiaque. */
+function tdBatt(v) {
+  return isFinite(v) ? `<td>${(v * 60).toFixed(2)} m</td>` : "<td>N/A</td>";
 }
 
 function tdEcart(e) {
@@ -1021,7 +1030,9 @@ function calculerStatsGroupe(grp, allureMoy, vma, fcMax, hasValidTime = true) {
   const ecartSKm = (hasValidTime && isFinite(allT) && isFinite(allureMoy)) ? (allT - allureMoy) * 60 : NaN;
   const effTArr = hasValidTime ? grp.map(x => x.eff).filter(isFinite) : [];
   const effT = effTArr.length ? effTArr.reduce((a, b) => a + b, 0) / effTArr.length : NaN;
-  return { dk, dt, allT, pctVT, gapT, fcMT, pctFT, fcXT, dpT, dmT, penteT, ecartSKm, effT };
+  const effGapArr = hasValidTime ? grp.map(x => x.effGap).filter(isFinite) : [];
+  const effGapT = effGapArr.length ? effGapArr.reduce((a, b) => a + b, 0) / effGapArr.length : NaN;
+  return { dk, dt, allT, pctVT, gapT, fcMT, pctFT, fcXT, dpT, dmT, penteT, ecartSKm, effT, effGapT };
 }
 
 function analyserCourse() {
@@ -1066,7 +1077,9 @@ function analyserCourse() {
     distTot = p.distM;
     if (isFinite(p.hr) && p.hr > 25 && p.hr < 240) hrs.push(p.hr);
     const eff = (hasValidTime && isFinite(p.hr) && p.hr > 25 && isFinite(vMsEff) && vMsEff > 1.2) ? vMsEff / p.hr : NaN;
-    return { ...p, dt: dtPt, vMs: vMsEff, altS: altS[i], tempsCum: hasValidTime ? tempsCum : NaN, pente, vGap, eff };
+    // Même ratio avec la vitesse ajustée à la pente (GAP) : compare des sections de pentes différentes plus honnêtement
+    const effGap = (hasValidTime && isFinite(p.hr) && p.hr > 25 && isFinite(vGap) && vMsEff > 1.2) ? vGap / p.hr : NaN;
+    return { ...p, dt: dtPt, vMs: vMsEff, altS: altS[i], tempsCum: hasValidTime ? tempsCum : NaN, pente, vGap, eff, effGap };
   });
 
   const distKm = distTot / 1000;
@@ -1140,7 +1153,8 @@ function analyserCourse() {
         dmT: dmQ,
         penteT: stSub.penteT,
         ecartSKm: stSub.ecartSKm,
-        effT: stSub.effT
+        effT: stSub.effT,
+        effGapT: stSub.effGapT
       };
     });
   } else {
@@ -1211,7 +1225,7 @@ function analyserCourse() {
     `<td>${isFinite(q.fcXT) ? q.fcXT + " bpm" : "N/A"}</td><td>${Math.round(q.dpT)}</td><td>${Math.round(q.dmT)}</td>` +
     `<td>${(q.penteT >= 0 ? "+" : "") + q.penteT.toFixed(1)}%</td>` +
     `${tdEcart(q.ecartSKm)}` +
-    `<td>${isFinite(q.effT) ? q.effT.toFixed(5) : "N/A"}</td></tr>`
+    `${tdBatt(q.effT)}${tdBatt(q.effGapT)}</tr>`
   ).join("");
 
   document.querySelector("#tableTroncons tbody").innerHTML = troncons.map(t =>
@@ -1221,7 +1235,7 @@ function analyserCourse() {
     `<td>${isFinite(t.fcXT) ? t.fcXT : "N/A"}</td><td>${Math.round(t.dpT)}</td><td>${Math.round(t.dmT)}</td>` +
     `<td>${(t.penteT >= 0 ? "+" : "") + t.penteT.toFixed(1)}%</td>` +
     `${tdEcart(t.ecartSKm)}` +
-    `<td>${isFinite(t.effT) ? t.effT.toFixed(5) : "N/A"}</td></tr>`
+    `${tdBatt(t.effT)}${tdBatt(t.effGapT)}</tr>`
   ).join("");
 
   majCarte(enriched, allureMoy, pointsTrail);
